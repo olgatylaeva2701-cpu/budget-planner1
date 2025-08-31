@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Сентябрь — планирование бюджета</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body { font-family: Arial; margin: 0; padding: 0.5em; background: #f7f7f7; color: #333; }
+header { text-align: center; padding: 1em; background: #4CAF50; color: white; font-size: 1.2em; border-radius: 10px; margin-bottom: 1em; }
+.card { background: white; border-radius: 12px; padding: 1em; margin-bottom: 1em; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+.category-title { font-weight: bold; font-size: 1.1em; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+.category-title input { font-weight: bold; font-size: 1.1em; width: auto; border: none; background: transparent; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 0.5em; display: none; }
+th, td { padding: 0.5em; border: 1px solid #ddd; font-size: 0.9em; }
+th { background: #eee; }
+input { width: 100%; padding: 0.4em; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9em; }
+button { padding: 0.3em 0.6em; border: none; border-radius: 6px; font-size: 0.8em; margin-left: 5px; background: #f44336; color: white; cursor: pointer; }
+button:hover { background: #d32f2f; }
+.total { text-align: right; font-weight: bold; margin-top: 0.5em; font-size: 1em; }
+.category-color-1 { background: #fff8e1; }
+.category-color-2 { background: #e1f5fe; }
+.category-color-3 { background: #fce4ec; }
+.category-color-4 { background: #e8f5e9; }
+.category-color-5 { background: #f3e5f5; }
+.category-color-6 { background: #fff3e0; }
+.category-color-7 { background: #e0f7fa; }
+.add-row-btn { margin-bottom: 0.5em; background: #2196F3; color: white; cursor: pointer; border: none; border-radius: 6px; padding: 0.3em 0.6em; }
+.add-row-btn:hover { background: #1976D2; }
+</style>
+</head>
+<body>
+
+<header>Сентябрь — планирование бюджета</header>
+
+<!-- Доходы -->
+<div class="card category-color-1">
+  <div class="category-title" onclick="toggleTable('incomeTable')">Доходы</div>
+  <table id="incomeTable">
+    <tr><th>Источник</th><th>Сумма</th><th>Удалить</th></tr>
+    <tr>
+      <td><input type="text" value="От Лёши"></td>
+      <td><input type="number" class="income" oninput="updateTotals()"></td>
+      <td><button onclick="deleteRow(this)">✖</button></td>
+    </tr>
+    <tr>
+      <td><input type="text" value="Зарплата"></td>
+      <td><input type="number" class="income" oninput="updateTotals()"></td>
+      <td><button onclick="deleteRow(this)">✖</button></td>
+    </tr>
+    <tr>
+      <td><input type="text" value="Алименты"></td>
+      <td><input type="number" class="income" oninput="updateTotals()"></td>
+      <td><button onclick="deleteRow(this)">✖</button></td>
+    </tr>
+    <tr>
+      <td><input type="text" value="Пособие"></td>
+      <td><input type="number" class="income" oninput="updateTotals()"></td>
+      <td><button onclick="deleteRow(this)">✖</button></td>
+    </tr>
+  </table>
+  <button onclick="addRow('incomeTable','income')" class="add-row-btn">Добавить источник</button>
+  <div class="total">Итого доход: <span id="incomeTotal">0</span> ₽</div>
+</div>
+
+<!-- Расходы -->
+<div id="expensesContainer"></div>
+
+<button onclick="addCategory()" class="add-row-btn">Добавить категорию</button>
+
+<div class="card">
+  <div class="category-title">Общий итог</div>
+  <div class="total">Всего расходов: <span id="expenseTotal">0</span> ₽</div>
+  <div class="total">Баланс: <span id="balance">0</span> ₽</div>
+</div>
+
+<script>
+const defaultCategories = [
+  {name:"Дима", color:"category-color-1", items:["Стрижка","Школа","Самбо","Робототехника","Музыкальная школа","Бассейн","Отложить на лето","На расходы","Цветы на 1 сентября","День Рождения"]},
+  {name:"Моющие средства", color:"category-color-2", items:["Средство для посуды","Набор губок","Тряпочки","Мыло хозяйственное","Мыло для рук","Туалетная бумага","Ёршик","Освежитель","Ватные палочки","Ватные диски","Порошок","Кондиционер для белья","Паста взрослая","Паста детская","Щётка взрослая","Щётка детская","Тряпка для пола"]},
+  {name:"Дымка", color:"category-color-3", items:["Наполнитель","Филе бедра 2325 гр","Сердце 1240","Шейки 620 гр","Лососевое масло","Кабачок 620 гр","Гречка 620 гр","Ламинария 90 гр","Холин","Витамин Е","Витаминная добавка"]},
+  {name:"Платежи", color:"category-color-4", items:["Телефон мой","Телефон Дима","Интернет","Газ","Квартплата","Налоговая"]},
+  {name:"Кредиты", color:"category-color-5", items:["Сбербанк 1830","Всегда Да 950","Родовые сценарии 1500","Нутрициология 900","Эмоции 700","Консультация 5500","Кредитная карта 800","Пептиды 2400"]},
+  {name:"Для себя", color:"category-color-6", items:["Брови","Педикюр","Клуб","Костюм и батильоны"]},
+  {name:"Продукты", color:"category-color-7", items:[]}
+];
+
+const expensesContainer = document.getElementById("expensesContainer");
+
+function createCategoryCard(cat) {
+  const card = document.createElement("div");
+  card.className = `card ${cat.color}`;
+  
+  const title = document.createElement("div");
+  title.className = "category-title";
+  const inputTitle = document.createElement("input");
+  inputTitle.value = cat.name;
+  inputTitle.oninput = updateTotals;
+  inputTitle.style.fontWeight = "bold";
+  inputTitle.style.fontSize = "1.1em";
+  inputTitle.style.width = "70%";
+  title.appendChild(inputTitle);
+  
+  const delCatBtn = document.createElement("button");
+  delCatBtn.innerText = "Удалить категорию";
+  delCatBtn.onclick = (e) => { e.stopPropagation(); card.remove(); updateTotals(); };
+  title.appendChild(delCatBtn);
+  title.onclick = () => toggleTable(cat.name+"Table");
+  
+  card.appendChild(title);
+  
+  const addRowBtn = document.createElement("button");
+  addRowBtn.className = "add-row-btn";
+  addRowBtn.innerText = "Добавить строку";
+  addRowBtn.onclick = () => addRow(cat.name+"Table","expense "+cat.name);
+  card.appendChild(addRowBtn);
+  
+  const table = document.createElement("table");
+  table.id = cat.name+"Table";
+  const header = table.insertRow();
+  header.innerHTML = "<th>Статья</th><th>Цена</th><th>Удалить</th>";
+  
+  cat.items.forEach(item => {
+    const row = table.insertRow();
+    const cell1 = row.insertCell(0);
+    const cell2 = row.insertCell(1);
+    const cell3 = row.insertCell(2);
+    cell1.innerHTML = `<input type="text" value="${item}" oninput="updateTotals()">`;
+    cell2.innerHTML = `<input type="number" class="expense ${cat.name}" oninput="updateTotals()">`;
+    cell3.innerHTML = `<button onclick="deleteRow(this)">✖</button>`;
+  });
+  
+  card.appendChild(table);
+  
+  // элемент для суммы по категории
+  const totalDiv = document.createElement("div");
+  totalDiv.className = "category-total total";
+  totalDiv.innerText = "Итого по категории: 0 ₽";
+  card.appendChild(totalDiv);
+  
+  expensesContainer.appendChild(card);
+}
+
+defaultCategories.forEach(createCategoryCard);
+
+function addCategory() {
+  const catName = prompt("Введите название категории:");
+  if(!catName) return;
+  createCategoryCard({name:catName, color:"category-color-1", items:[]});
+  updateTotals();
+}
+
+function toggleTable(id) {
+  const table = document.getElementById(id);
+  table.style.display = table.style.display === "table" ? "none" : "table";
+}
+
+function addRow(tableId, className) {
+  const table = document.getElementById(tableId);
+  const row = table.insertRow(-1);
+  const cell1 = row.insertCell(0);
+  const cell2 = row.insertCell(1);
+  const cell3 = row.insertCell(2);
+  cell1.innerHTML = `<input type="text" placeholder="Название" oninput="updateTotals()">`;
+  cell2.innerHTML = `<input type="number" class="${className}" oninput="updateTotals()">`;
+  cell3.innerHTML = `<button onclick="deleteRow(this)">✖</button>`;
+}
+
+function deleteRow(btn) {
+  btn.parentElement.parentElement.remove();
+  updateTotals();
+}
+
+function updateTotals() {
+  // доходы
+  let income = 0;
+  document.querySelectorAll(".income").forEach(inp => { income += Number(inp.value)||0; });
+  document.getElementById("incomeTotal").innerText = income;
+
+  // расходы по категориям
+  let allExpenses = 0;
+  document.querySelectorAll(".card").forEach(card => {
+    const table = card.querySelector("table");
+    if(!table) return;
+    let categorySum = 0;
+    table.querySelectorAll("input[type=number]").forEach(inp => { categorySum += Number(inp.value)||0; });
+    allExpenses += categorySum;
+
+    const totalDiv = card.querySelector(".category-total");
+    if(totalDiv) totalDiv.innerText = `Итого по категории: ${categorySum} ₽`;
+  });
+
+  document.getElementById("expenseTotal").innerText = allExpenses;
+  document.getElementById("balance").innerText = income - allExpenses;
+}
+
+document.addEventListener("input", updateTotals);
+updateTotals();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
